@@ -1,0 +1,601 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>EduSmart Portal — Edge Prototype</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+/* ---------- style.css inlined ---------- */
+:root{
+  --glass: rgba(4,8,30,0.6);
+  --accent1: #00ffe0;
+  --accent2: #ff00ff;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:'Poppins',sans-serif;
+  color:#eafcff;
+  overflow:hidden;
+  background: radial-gradient(circle at 20% 20%, #05021a, #000000 40%);
+}
+
+/* canvas full-screen */
+#stars { position:fixed; inset:0; z-index:-3 }
+/* subtle nebula */
+body::before{
+  content:"";
+  position:fixed; inset:0;
+  background:
+    radial-gradient(40% 40% at 15% 15%, rgba(10,6,30,0.6), transparent 20%),
+    radial-gradient(40% 30% at 85% 85%, rgba(20,6,40,0.5), transparent 20%);
+  z-index:-2;
+  mix-blend-mode:screen;
+}
+
+/* container */
+.app {
+  width:100%;
+  min-height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:30px;
+}
+
+/* panel */
+.panel {
+  width:100%;
+  max-width:980px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02));
+  border-radius:18px;
+  padding:28px;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.6), 0 0 60px rgba(0,200,255,0.04);
+  backdrop-filter: blur(8px) saturate(120%);
+  position:relative;
+  overflow:hidden;
+}
+
+/* floating glow lines */
+.panel::after{
+  content:"";
+  position:absolute; inset:-10%;
+  background: linear-gradient(90deg, rgba(0,255,224,0.06), transparent 18%, rgba(255,0,255,0.04));
+  transform: rotate(8deg);
+  pointer-events:none;
+}
+
+/* header */
+.header{
+  display:flex; align-items:center; justify-content:space-between; gap:16px;
+}
+.brand{
+  display:flex; align-items:center; gap:12px;
+}
+.logo{
+  width:52px;height:52px;border-radius:12px;
+  background: linear-gradient(135deg,var(--accent1),var(--accent2));
+  display:flex;align-items:center;justify-content:center;font-weight:700;color:#011;
+  box-shadow:0 6px 22px rgba(0,255,224,0.08), inset 0 -6px 18px rgba(0,0,0,0.15);
+}
+.title{font-size:1.35rem; font-weight:700; letter-spacing:0.2px}
+.subtitle{color:#bfefff; font-size:0.95rem}
+
+/* layout */
+.row{display:flex;gap:18px;margin-top:18px}
+.col{flex:1}
+
+/* login card */
+.card{
+  background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+  padding:18px;border-radius:12px;
+  box-shadow:0 8px 30px rgba(0,0,0,0.35);
+}
+
+/* big buttons */
+.btn {
+  display:inline-block;
+  padding:12px 18px;
+  border-radius:12px;
+  font-weight:600;
+  cursor:pointer;
+  border:none;
+  color:white;
+  background:linear-gradient(90deg,var(--accent2),var(--accent1),var(--accent2));
+  background-size:300%;
+  transition:transform .22s, box-shadow .22s;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+  user-select:none;
+}
+.btn:hover{ transform:translateY(-6px) scale(1.02); box-shadow:0 14px 36px rgba(0,0,0,0.55) }
+.btn:active{ transform:translateY(-2px) scale(.99) }
+
+.btn-small{ padding:8px 12px; font-size:0.92rem}
+
+/* input */
+.input {
+  width:100%; padding:10px 12px; border-radius:10px; border:none;
+  background: rgba(255,255,255,0.03); color: #eaffff; margin:8px 0;
+  outline: none; font-size:0.98rem;
+  box-shadow: inset 0 -2px 10px rgba(0,0,0,0.3);
+}
+
+/* branch tiles */
+.branches { display:flex; flex-wrap:wrap; gap:10px; margin-top:12px }
+.tile {
+  padding:12px 14px; border-radius:10px; min-width:140px; text-align:center;
+  background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+  cursor:pointer; transition:transform .18s, box-shadow .18s;
+}
+.tile:hover{ transform:translateY(-6px); box-shadow:0 10px 30px rgba(0,0,0,0.45) }
+
+/* repo table */
+.repo-table{ width:100%; margin-top:10px; border-collapse:collapse }
+.repo-table th, .repo-table td { padding:10px; border-bottom:1px solid rgba(255,255,255,0.04); text-align:left }
+.link { color: #bbf7ff; text-decoration: underline; cursor:pointer }
+
+/* small helper */
+.hint{ color:#bfe; font-size:0.9rem; margin-top:8px }
+
+/* hide sections by default */
+.section { display:none }
+
+/* visible */
+.show { display:block }
+
+/* fade-in */
+.fade { animation: fadeIn .35s ease both }
+@keyframes fadeIn { from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none} }
+
+/* particle */
+.particle {
+  position:fixed; pointer-events:none; z-index:9999;
+  width:8px; height:8px; border-radius:50%;
+  background: radial-gradient(circle, white, rgba(255,255,255,0.4));
+  mix-blend-mode: screen;
+}
+
+/* responsive */
+@media (max-width:720px){
+  .row{flex-direction:column}
+  .tile{min-width:120px}
+}
+  </style>
+</head>
+<body>
+  <canvas id="stars"></canvas>
+
+  <div class="app">
+    <div class="panel fade">
+      <div class="header">
+        <div class="brand">
+          <div class="logo">ES</div>
+          <div>
+            <div class="title">EduSmart Portal</div>
+            <div class="subtitle">AI · Paperless · Campus</div>
+          </div>
+        </div>
+        <div>
+          <small id="clock" style="color:#cfe">Loading...</small>
+        </div>
+      </div>
+
+      <!-- MAIN CHOOSER -->
+      <div id="home" class="section show fade" style="margin-top:18px">
+        <div class="row">
+          <div class="col card">
+            <h3 style="margin-bottom:6px">Student Login</h3>
+            <p class="hint">Click to open student login form</p>
+            <div style="margin-top:12px">
+              <button class="btn" id="open-student">Open Student Login</button>
+            </div>
+          </div>
+          <div class="col card">
+            <h3 style="margin-bottom:6px">Teacher Login</h3>
+            <p class="hint">Click to open teacher login form</p>
+            <div style="margin-top:12px">
+              <button class="btn" id="open-teacher">Open Teacher Login</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STUDENT LOGIN -->
+      <div id="student-login" class="section fade" style="margin-top:18px">
+        <div class="card">
+          <h3>Student Sign in</h3>
+          <input id="stu-username" class="input" placeholder="Username (type 'student')" />
+          <input id="stu-password" class="input" placeholder="Password (123)" type="password" />
+          <div style="display:flex;gap:8px;justify-content:center;margin-top:10px">
+            <button class="btn" id="stu-login-btn">Login</button>
+            <button class="btn btn-small" id="stu-back">Back</button>
+          </div>
+          <p class="hint">Use <b>student</b> / <b>123</b> for demo</p>
+        </div>
+      </div>
+
+      <!-- TEACHER LOGIN -->
+      <div id="teacher-login" class="section fade" style="margin-top:18px">
+        <div class="card">
+          <h3>Teacher Sign in</h3>
+          <input id="tea-username" class="input" placeholder="Username (type 'teacher')" />
+          <input id="tea-password" class="input" placeholder="Password (123)" type="password" />
+          <div style="display:flex;gap:8px;justify-content:center;margin-top:10px">
+            <button class="btn" id="tea-login-btn">Login</button>
+            <button class="btn btn-small" id="tea-back">Back</button>
+          </div>
+          <p class="hint">Use <b>teacher</b> / <b>123</b> for demo</p>
+        </div>
+      </div>
+
+      <!-- STUDENT DASHBOARD -->
+      <div id="student-dash" class="section fade" style="margin-top:18px">
+        <div class="card">
+          <h3>Student Dashboard</h3>
+          <p class="hint">Select branch to upload assignment</p>
+
+          <div class="branches" id="branch-list">
+            <!-- branch tiles injected by JS -->
+          </div>
+
+          <div id="branch-actions" style="margin-top:14px;display:none">
+            <h4 id="branch-title"></h4>
+            <input id="file-assignment" type="file" style="display:none" />
+            <div style="margin-top:10px">
+              <button class="btn" id="btn-upload-file">📤 Upload Assignment</button>
+              <button class="btn" id="btn-generate-ai">🤖 Generate with AI</button>
+              <button class="btn btn-small" id="btn-stu-logout">Logout</button>
+            </div>
+            <p id="stu-upload-status" class="hint"></p>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- TEACHER DASHBOARD -->
+      <div id="teacher-dash" class="section fade" style="margin-top:18px">
+        <div class="card">
+          <h3>Teacher Dashboard</h3>
+          <p class="hint">Manage repository & circulars</p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
+            <button class="btn" id="open-repo">📁 Student Repository</button>
+            <button class="btn" id="open-circular">📝 Create Circular</button>
+            <button class="btn btn-small" id="btn-tea-logout">Logout</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- REPOSITORY (COMMON) -->
+      <div id="repo-section" class="section fade" style="margin-top:18px">
+        <div class="card">
+          <h3>Student Submissions Repository</h3>
+          <p class="hint">Choose branch to view submissions</p>
+          <div class="branches" id="repo-branch-list"></div>
+
+          <div id="repo-list" style="margin-top:12px;display:none">
+            <h4 id="repo-branch-title"></h4>
+            <table class="repo-table" id="submissions-table">
+              <thead><tr><th>Student</th><th>File</th><th>Action</th></tr></thead>
+              <tbody></tbody>
+            </table>
+            <div style="margin-top:10px">
+              <button class="btn btn-small" id="repo-back">Back</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CIRCULAR -->
+      <div id="circular-section" class="section fade" style="margin-top:18px">
+        <div class="card">
+          <h3>Create Circular</h3>
+          <p class="hint">Upload a circular file or auto-generate with AI (demo)</p>
+
+          <input id="file-circular" type="file" style="display:none" />
+          <div style="margin-top:10px">
+            <button class="btn" id="btn-upload-circ">📤 Upload Circular</button>
+            <button class="btn" id="btn-ai-circ">🤖 Create with AI</button>
+            <button class="btn btn-small" id="circ-back">Back</button>
+          </div>
+
+          <div id="circ-status" class="hint" style="margin-top:12px"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- audio (place click.mp3 in same folder) -->
+  <audio id="click-sound" src="click.mp3"></audio>
+
+<script>
+/* ---------- script.js inlined ---------- */
+/* Compatibility note: This uses browser APIs present in Edge (Chromium) */
+
+/* ---------- Starfield background ---------- */
+(function starfield(){
+  const canvas = document.getElementById('stars');
+  const ctx = canvas.getContext('2d');
+  let W = innerWidth, H = innerHeight;
+  canvas.width = W; canvas.height = H;
+  let stars = [];
+  const STAR_COUNT = 220;
+  for(let i=0;i<STAR_COUNT;i++) stars.push(randStar());
+  function randStar(){ return {x:Math.random()*W- W/2, y:Math.random()*H- H/2, z:Math.random()*W, o:Math.random()*.9+0.1} }
+  function resize(){ W=innerWidth; H=innerHeight; canvas.width=W; canvas.height=H; stars = stars.map(s=>({...s, x:Math.random()*W- W/2, y:Math.random()*H- H/2, z:Math.random()*W})); }
+  window.addEventListener('resize', resize);
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    ctx.fillStyle = 'rgba(2,6,16,0.45)'; ctx.fillRect(0,0,W,H);
+    for(let s of stars){
+      s.z -= 2;
+      if(s.z <= 0) { s.z = W; s.x = Math.random()*W - W/2; s.y = Math.random()*H - H/2; }
+      const k = 128.0 / s.z;
+      const px = s.x * k + W/2;
+      const py = s.y * k + H/2;
+      const size = (1 - s.z / W) * 3 * s.o;
+      ctx.beginPath();
+      ctx.fillStyle = 'rgba(255,255,255,'+(0.3+0.7*(1-s.z/W))+')';
+      ctx.arc(px,py, Math.max(0.3, size), 0, Math.PI*2);
+      ctx.fill();
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+/* ---------- click sound + particle burst ---------- */
+const clickSound = document.getElementById('click-sound');
+document.addEventListener('click', (e)=>{
+  // play short sound
+  if(clickSound){
+    clickSound.currentTime = 0;
+    clickSound.volume = 0.25;
+    clickSound.play().catch(()=>{/* autoplay blocked sometimes */});
+  }
+  // particle burst
+  const p = document.createElement('div');
+  p.className = 'particle';
+  document.body.appendChild(p);
+  const size = Math.random()*6 + 6;
+  p.style.width = size+'px'; p.style.height = size+'px';
+  p.style.left = (e.clientX - size/2) + 'px';
+  p.style.top = (e.clientY - size/2) + 'px';
+  const ang = Math.random()*Math.PI*2;
+  const speed = 40 + Math.random()*80;
+  const vx = Math.cos(ang)*speed, vy = Math.sin(ang)*speed;
+  let life = 700 + Math.random()*600;
+  const start = performance.now();
+  function animate(now){
+    const t = now - start;
+    if(t > life){ p.remove(); return; }
+    const frac = t / life;
+    p.style.transform = `translate(${vx*frac}px, ${vy*frac}px) scale(${1-frac}) rotate(${frac*360}deg)`;
+    p.style.opacity = String(1 - frac);
+    requestAnimationFrame(animate);
+  }
+  requestAnimationFrame(animate);
+});
+
+/* ---------- utility: show/hide sections ---------- */
+function showSection(id){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('show'));
+  const el = document.getElementById(id);
+  if(el){ el.classList.add('show'); }
+}
+
+/* ---------- simple clock ---------- */
+setInterval(()=>{
+  const d=new Date();
+  document.getElementById('clock').textContent = d.toLocaleString();
+},1000);
+
+/* ---------- Branch list ---------- */
+const BRANCHES = ['CSE','AI/ML','ECE','EEE','Civil','Mechanical'];
+
+/* populate branch tiles for student & repo */
+function buildBranchTiles(){
+  const bl = document.getElementById('branch-list');
+  const rbl = document.getElementById('repo-branch-list');
+  bl.innerHTML=''; rbl.innerHTML='';
+  BRANCHES.forEach(b=>{
+    const t=document.createElement('div'); t.className='tile'; t.textContent=b;
+    t.onclick = ()=>{ openBranchForStudent(b); };
+    bl.appendChild(t);
+    const r = document.createElement('div'); r.className='tile'; r.textContent=b;
+    r.onclick = ()=>{ openRepoBranch(b); };
+    rbl.appendChild(r);
+  });
+}
+buildBranchTiles();
+
+/* ---------- storage helpers ---------- */
+function getSubmissions(){
+  try{ return JSON.parse(localStorage.getItem('edu_submissions')||'{}'); }catch(e){return{}}
+}
+function saveSubmissions(obj){ localStorage.setItem('edu_submissions', JSON.stringify(obj)); }
+
+/* ---------- Student flow ---------- */
+let currentBranch = null;
+const fileAssignmentInput = document.getElementById('file-assignment');
+
+document.getElementById('open-student').addEventListener('click', ()=>{ showSection('student-login') });
+document.getElementById('stu-back').addEventListener('click', ()=>{ showSection('home') });
+
+document.getElementById('stu-login-btn').addEventListener('click', ()=>{
+  const u = document.getElementById('stu-username').value.trim().toLowerCase();
+  const p = document.getElementById('stu-password').value.trim();
+  if(u==='student' && p==='123'){
+    showSection('student-dash');
+    document.getElementById('branch-actions').style.display='none';
+  } else alert("Invalid credentials. Use student / 123");
+});
+
+function openBranchForStudent(branch){
+  currentBranch = branch;
+  document.getElementById('branch-actions').style.display='block';
+  document.getElementById('branch-title').textContent = 'Branch: ' + branch;
+  document.getElementById('stu-upload-status').textContent = '';
+}
+
+/* Upload file flow */
+document.getElementById('btn-upload-file').addEventListener('click', ()=>{
+  fileAssignmentInput.click();
+});
+fileAssignmentInput.addEventListener('change', async (e)=>{
+  const f = e.target.files[0];
+  if(!f) return;
+  const reader = new FileReader();
+  reader.onload = function(ev){
+    const data = ev.target.result; // data URL
+    // save to localStorage under branch
+    const subs = getSubmissions();
+    if(!subs[currentBranch]) subs[currentBranch]=[];
+    subs[currentBranch].push({ student:'student', name: f.name, dataUrl: data, time: new Date().toISOString(), status:'Pending' });
+    saveSubmissions(subs);
+    document.getElementById('stu-upload-status').textContent = `Uploaded: ${f.name} (saved to ${currentBranch})`;
+    fileAssignmentInput.value = '';
+  };
+  reader.readAsDataURL(f);
+});
+
+/* Generate with AI (demo) */
+document.getElementById('btn-generate-ai').addEventListener('click', ()=>{
+  // Simulate AI generating a PPT / file (create simple text blob and save as .txt data URL)
+  if(!currentBranch){ alert('Choose a branch first'); return; }
+  const demoContent = `AI Generated Assignment\nBranch: ${currentBranch}\nGenerated on: ${new Date().toLocaleString()}\n\nThis is a demo AI-generated assignment summary. Edit before final submission.`;
+  const blob = new Blob([demoContent], {type:'text/plain'});
+  const fname = `AI_Assignment_${currentBranch}_${Date.now()}.txt`;
+  const reader = new FileReader();
+  reader.onload = function(ev){
+    const dataUrl = ev.target.result;
+    const subs = getSubmissions();
+    if(!subs[currentBranch]) subs[currentBranch]=[];
+    subs[currentBranch].push({ student:'student', name: fname, dataUrl, time: new Date().toISOString(), status:'Pending (AI)' });
+    saveSubmissions(subs);
+    document.getElementById('stu-upload-status').textContent = `AI Generated and Saved: ${fname}`;
+  };
+  reader.readAsDataURL(blob);
+});
+
+/* student logout */
+document.getElementById('btn-stu-logout').addEventListener('click', ()=>{ showSection('home'); });
+
+/* ---------- Teacher flow ---------- */
+document.getElementById('open-teacher').addEventListener('click', ()=>{ showSection('teacher-login') });
+document.getElementById('tea-back').addEventListener('click', ()=>{ showSection('home') });
+
+document.getElementById('tea-login-btn').addEventListener('click', ()=>{
+  const u = document.getElementById('tea-username').value.trim().toLowerCase();
+  const p = document.getElementById('tea-password').value.trim();
+  if(u==='teacher' && p==='123'){
+    showSection('teacher-dash');
+  } else alert("Invalid credentials. Use teacher / 123");
+});
+
+/* teacher dashboard buttons */
+document.getElementById('open-repo').addEventListener('click', ()=>{ showSection('repo-section'); document.getElementById('repo-list').style.display='none'; });
+document.getElementById('open-circular').addEventListener('click', ()=>{ showSection('circular-section'); document.getElementById('circ-status').textContent=''; });
+
+document.getElementById('btn-tea-logout').addEventListener('click', ()=>{ showSection('home'); });
+
+/* repo branch clicked -> show submissions */
+function openRepoBranch(branch){
+  showSection('repo-section');
+  document.getElementById('repo-list').style.display='block';
+  document.getElementById('repo-branch-title').textContent = 'Branch: ' + branch;
+  const tbody = document.querySelector('#submissions-table tbody');
+  tbody.innerHTML = '';
+  const subs = getSubmissions();
+  const list = subs[branch] || [];
+  if(list.length===0){
+    tbody.innerHTML = `<tr><td colspan="3" style="color:#bfe">No submissions yet for ${branch}</td></tr>`;
+    return;
+  }
+  list.forEach((s, idx)=>{
+    const tr = document.createElement('tr');
+    const aDownload = document.createElement('a');
+    aDownload.href = s.dataUrl; aDownload.download = s.name; aDownload.textContent = s.name; aDownload.className='link';
+    const tdName = document.createElement('td'); tdName.textContent = s.student;
+    const tdFile = document.createElement('td'); tdFile.appendChild(aDownload);
+    const tdAct = document.createElement('td');
+    const approve = document.createElement('button'); approve.className='btn btn-small'; approve.textContent='Approve';
+    approve.onclick = ()=>{
+      s.status = 'Approved'; saveStatus(branch, idx, s.status); alert('Marked Approved');
+    };
+    const reject = document.createElement('button'); reject.className='btn btn-small'; reject.style.marginLeft='6px'; reject.textContent='Reject';
+    reject.onclick = ()=>{
+      s.status = 'Rejected'; saveStatus(branch, idx, s.status); alert('Marked Rejected');
+    };
+    tdAct.appendChild(approve); tdAct.appendChild(reject);
+    tr.appendChild(tdName); tr.appendChild(tdFile); tr.appendChild(tdAct);
+    tbody.appendChild(tr);
+  });
+}
+function saveStatus(branch, index, status){
+  const subs = getSubmissions();
+  if(subs[branch] && subs[branch][index]){ subs[branch][index].status = status; saveSubmissions(subs); }
+}
+
+/* repo back */
+document.getElementById('repo-back').addEventListener('click', ()=>{ showSection('teacher-dash'); });
+
+/* circular: upload & AI create */
+const fileCircular = document.getElementById('file-circular');
+document.getElementById('btn-upload-circ').addEventListener('click', ()=>{ fileCircular.click(); });
+fileCircular.addEventListener('change', (e)=>{
+  const f = e.target.files[0];
+  if(!f) return;
+  const reader = new FileReader();
+  reader.onload = (ev)=>{
+    const data = ev.target.result;
+    // save in localStorage under 'edu_circulars'
+    const circ = JSON.parse(localStorage.getItem('edu_circulars')||'[]');
+    circ.push({name: f.name, dataUrl: data, time: new Date().toISOString()});
+    localStorage.setItem('edu_circulars', JSON.stringify(circ));
+    document.getElementById('circ-status').textContent = `Uploaded circular: ${f.name}`;
+  };
+  reader.readAsDataURL(f);
+});
+
+/* create circular with AI (demo template) */
+document.getElementById('btn-ai-circ').addEventListener('click', ()=>{
+  const title = prompt('Enter circular subject (e.g., Midterm schedule):','Midterm Exam Schedule');
+  if(title===null) return;
+  const content = `Circular: ${title}\nDate: ${new Date().toLocaleDateString()}\n\nThis is an auto-generated notice: Please check the department portal for details.`;
+  const blob = new Blob([content], {type:'text/plain'});
+  const fname = `Circular_${Date.now()}.txt`;
+  const reader = new FileReader();
+  reader.onload = (ev)=>{
+    const dataUrl = ev.target.result;
+    const circ = JSON.parse(localStorage.getItem('edu_circulars')||'[]');
+    circ.push({name: fname, dataUrl, time: new Date().toISOString()});
+    localStorage.setItem('edu_circulars', JSON.stringify(circ));
+    document.getElementById('circ-status').textContent = `AI generated circular saved: ${fname}`;
+  };
+  reader.readAsDataURL(blob);
+});
+document.getElementById('circ-back').addEventListener('click', ()=>{ showSection('teacher-dash'); });
+
+/* repo branch list click wiring */
+document.getElementById('repo-branch-list').addEventListener('click', (e)=>{
+  const tile = e.target.closest('.tile');
+  if(tile) openRepoBranch(tile.textContent.trim());
+});
+
+/* build repo tiles too */
+buildBranchTiles();
+
+/* helper: when user clicks any branch tile in student area (event delegation) */
+document.getElementById('branch-list').addEventListener('click', (e)=>{
+  const tile = e.target.closest('.tile');
+  if(tile) openBranchForStudent(tile.textContent.trim());
+});
+
+/* initial view */
+showSection('home');
+</script>
+
+</body>
+</html>
